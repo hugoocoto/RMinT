@@ -7,12 +7,12 @@ struct hit { long id; float score; };
 #define RMINT_LESS(a, b) ((a).score < (b).score)
 #define RMINT_NAME tophit
 #define RMINT_IMPLEMENTATION
-#include "../rmint_multitype.h"
+#include "../rmint.h"
 
 #define RMINT_TYPE int
 #define RMINT_NAME topi
 #define RMINT_IMPLEMENTATION
-#include "../rmint_multitype.h"
+#include "../rmint.h"
 
 static int cmp_desc(const void *a, const void *b)
 {

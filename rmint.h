@@ -7,8 +7,19 @@
    In other source files, just include the header normally:
       #include "rmint.h"
 
-   This header supports a single element type per program. To use several
-   types at once, use rmint_multitype.h instead.
+   This header can be included multiple times, once per element type. Each
+   include reads RMINT_TYPE, RMINT_LESS, RMINT_NAME and RMINT_IMPLEMENTATION
+   and #undefs them at the end, so every include sets its own values.
+
+   For multiple types, include it once per type with a distinct RMINT_NAME:
+      #define RMINT_TYPE double
+      #define RMINT_NAME topd
+      #define RMINT_IMPLEMENTATION
+      #include "rmint.h"
+
+   In other source files, include it with the same RMINT_TYPE, RMINT_LESS
+   and RMINT_NAME but without RMINT_IMPLEMENTATION (e.g. via a small wrapper
+   header of your own with an include guard).
 
 TABLE OF CONTENTS
 
@@ -28,7 +39,7 @@ DOCUMENTATION
   A Rolling Min Tree keeps the K largest elements seen so far in a
   fixed-capacity min-heap of size K. Adding costs O(log K), memory is O(K).
 
-  Configuration (define before *every* include, with the same values):
+  Configuration (define before each include; all are #undef'd after it):
 
     RMINT_TYPE        Element type. Default: float. Structs are allowed.
     RMINT_LESS(a, b)  Strict "a < b" for two RMINT_TYPE values.
@@ -37,11 +48,20 @@ DOCUMENTATION
                       Required for structs, e.g.
                         #define RMINT_LESS(a, b) ((a).score < (b).score)
     RMINT_NAME        Name used for the API. Default: rmint.
+                      Must differ per type in the same program.
                       Produces 'struct rmint_struct_<NAME>' and the
                       functions <NAME>_create, <NAME>_add, <NAME>_poll and
                       <NAME>_destroy.
 
   Example:
+    struct hit { long id; float score; };
+
+    #define RMINT_TYPE struct hit
+    #define RMINT_LESS(a, b) ((a).score < (b).score)
+    #define RMINT_NAME tophit
+    #define RMINT_IMPLEMENTATION
+    #include "rmint.h"
+
     #define RMINT_TYPE double
     #define RMINT_NAME top
     #define RMINT_IMPLEMENTATION
@@ -81,6 +101,9 @@ NOTES
 
   * Elements are copied by value into the tree.
 
+  * Including twice with the same RMINT_NAME in one file redefines the
+    struct and fails to compile; guard your wrapper header.
+
   * Not thread-safe. Each tree must not be accessed concurrently.
 
 CREDITS
@@ -89,14 +112,19 @@ CREDITS
 
 */
 
-#ifndef RMINT_H_
-#define RMINT_H_
-
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 #include <stdlib.h>
+
+#ifndef RMINT_H_
+#define RMINT_H_
+#define RMINT__CAT(a, b)  a##b
+#define RMINT__XCAT(a, b) RMINT__CAT(a, b)
+#define RMINT__FN(f)      RMINT__XCAT(RMINT_NAME, _##f)
+#define RMINT__STRUCT     struct RMINT__XCAT(rmint_struct_, RMINT_NAME)
+#endif
 
 #ifndef RMINT_TYPE
 #define RMINT_TYPE float
@@ -109,11 +137,6 @@ extern "C" {
 #ifndef RMINT_NAME
 #define RMINT_NAME rmint
 #endif
-
-#define RMINT__CAT(a, b)  a##b
-#define RMINT__XCAT(a, b) RMINT__CAT(a, b)
-#define RMINT__FN(f)      RMINT__XCAT(RMINT_NAME, _##f)
-#define RMINT__STRUCT     struct RMINT__XCAT(rmint_struct_, RMINT_NAME)
 
 RMINT__STRUCT {
         RMINT_TYPE *items;
@@ -219,11 +242,14 @@ RMINT__FN(add)(RMINT__STRUCT *tree, RMINT_TYPE element)
 
 #endif
 
+#undef RMINT_TYPE
+#undef RMINT_LESS
+#undef RMINT_NAME
+#undef RMINT_IMPLEMENTATION
+
 #ifdef __cplusplus
 }
 #endif
-
-#endif /* RMINT_H_ */
 
 /*
 -----------------------------------------------------------------------------
@@ -261,8 +287,9 @@ this software under copyright law.
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
-ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 -----------------------------------------------------------------------------
 */

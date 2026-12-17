@@ -1,4 +1,4 @@
-/* Self-check for rmint.h and rmint_multitype.h.
+/* Self-check for rmint.h.
    cc -std=c99 -Wall -Wextra -fsanitize=address,undefined test.c multi.c other.c -lm
    ASAN_OPTIONS=allocator_may_return_null=1 ./a.out */
 #include <assert.h>
@@ -10,7 +10,7 @@
 #include "../rmint.h" /* default: float, name rmint */
 
 int other_tu_poll_count(void); /* other.c: rmint.h without IMPLEMENTATION */
-void multitype_test(void);     /* multi.c: rmint_multitype.h, two types */
+void multitype_test(void);     /* multi.c: rmint.h, two types */
 
 int main(void)
 {
