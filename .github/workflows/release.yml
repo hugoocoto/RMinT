@@ -27,12 +27,13 @@ jobs:
           path: |
             paper.pdf
             paper_en.pdf
-            rmint.c
+            rmint.h
+            rmint_multitype.h
       - name: Publish release
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --cleanup-tag --yes || true
-          gh release create latest paper.pdf paper_en.pdf rmint.c --target "$GITHUB_SHA" \
+          gh release create latest paper.pdf paper_en.pdf rmint.h rmint_multitype.h --target "$GITHUB_SHA" \
             --title "Latest paper" --notes "Built from $GITHUB_SHA"
